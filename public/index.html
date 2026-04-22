@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Room Booking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Space Grotesk', 'sans-serif'],
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        void: '#0A0A0A',
+                        surface: '#161616',
+                        offwhite: '#F2F2F2',
+                        muted: '#8A8A8A',
+                        spark: '#FF5E00',
+                        ember: '#FF9100'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0A0A0A;
+            color: #F2F2F2;
+        }
+
+        .glass-dark {
+            background-color: #161616;
+            border: 1px solid #333;
+        }
+
+        .glass-dark:hover {
+            border-color: #FF5E00;
+        }
+    </style>
+</head>
+
+<body class="antialiased min-h-screen flex flex-col p-4 md:p-8 font-sans selection:bg-spark selection:text-void">
+
+    <header
+        class="w-full max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center mb-8 border-b border-[#333] pb-6 gap-4">
+        <div>
+            <h1 class="text-3xl font-display font-bold text-offwhite tracking-tight">Room Booking</h1>
+            <p class="text-muted text-sm mt-1">Reserve a workspace easily</p>
+        </div>
+        <div id="userInfo" class="hidden flex flex-col items-end gap-3">
+            <p class="text-sm text-muted">Logged in as: <span id="displayUser" class="text-offwhite font-medium"></span>
+            </p>
+            <div class="flex gap-6">
+                <button onclick="switchTab('schedule')" id="tabSchedule"
+                    class="text-sm font-medium text-spark border-b-2 border-spark pb-1 transition-colors">Schedule</button>
+                <button onclick="switchTab('my-booking')" id="tabMyBooking"
+                    class="text-sm font-medium text-muted hover:text-offwhite border-b-2 border-transparent pb-1 transition-colors">My
+                    Bookings</button>
+                <button onclick="logout()"
+                    class="text-sm font-medium text-red-500 hover:text-red-400 transition-colors pb-1">Log Out</button>
+            </div>
+        </div>
+    </header>
+
+    <main id="loginView" class="w-full max-w-sm mx-auto mt-12 glass-dark p-8 relative">
+        <div class="absolute -top-3 -left-3 w-6 h-6 border-t-2 border-l-2 border-spark"></div>
+        <div class="absolute -bottom-3 -right-3 w-6 h-6 border-b-2 border-r-2 border-spark"></div>
+
+        <h2 class="text-2xl font-display font-bold mb-6 text-offwhite">Log In</h2>
+
+        <div class="space-y-4">
+            <div>
+                <label class="block text-muted text-sm mb-1">Username</label>
+                <input type="text" id="username"
+                    class="w-full bg-void border border-[#333] focus:border-spark focus:outline-none text-offwhite px-4 py-2.5 transition-colors"
+                    placeholder="Enter username">
+            </div>
+            <div>
+                <label class="block text-muted text-sm mb-1">Password</label>
+                <input type="password" id="password"
+                    class="w-full bg-void border border-[#333] focus:border-spark focus:outline-none text-offwhite px-4 py-2.5 transition-colors"
+                    placeholder="Enter password">
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-3 mt-8">
+            <button onclick="handleAuth('login')"
+                class="w-full bg-spark hover:bg-ember text-void font-bold py-3 transition-colors">Log In</button>
+            <button onclick="handleAuth('register')"
+                class="w-full border border-[#333] hover:border-offwhite text-offwhite font-medium py-3 transition-colors">Create
+                Account</button>
+        </div>
+
+        <p id="authError" class="text-red-500 text-sm mt-4 text-center hidden"></p>
+    </main>
+
+    <main id="scheduleView" class="w-full max-w-7xl mx-auto hidden flex-col gap-6">
+        <div class="glass-dark p-1">
+            <div class="bg-void p-6 relative w-full overflow-x-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="font-display text-xl font-bold text-offwhite">Room Schedule</h2>
+                    <p class="text-sm text-muted bg-[#222] px-3 py-1.5">Limit: 1 active booking per user</p>
+                </div>
+                <div id="grid" class="min-w-[800px]"></div>
+            </div>
+        </div>
+    </main>
+
+    <main id="myBookingView" class="w-full max-w-3xl mx-auto hidden flex-col gap-6">
+        <div class="glass-dark p-8 text-center relative" id="myBookingContent">
+        </div>
+    </main>
+
+    <div id="actionModal"
+        class="hidden fixed inset-0 bg-void/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div class="glass-dark border-spark border p-6 w-full max-w-sm relative">
+            <div class="absolute top-0 left-0 w-3 h-3 border-t border-l border-spark"></div>
+            <div class="absolute bottom-0 right-0 w-3 h-3 border-b border-r border-spark"></div>
+
+            <h2 id="modalTitle" class="font-display text-xl font-bold text-offwhite mb-2">Confirm Action</h2>
+            <input type="hidden" id="modalRoom">
+            <input type="hidden" id="modalSlot">
+
+            <p id="modalDesc" class="text-offwhite mb-8"></p>
+
+            <div class="flex gap-3">
+                <button onclick="closeModal()"
+                    class="flex-1 px-4 border border-[#333] hover:bg-[#222] text-offwhite font-medium py-2.5 transition-colors">Cancel</button>
+                <button id="modalConfirmBtn"
+                    class="flex-1 bg-spark hover:bg-ember text-void font-bold py-2.5 transition-colors">Confirm</button>
+            </div>
+            <p id="modalError" class="text-red-500 text-sm mt-4 text-center hidden"></p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
